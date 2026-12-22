@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+{% block title %}Search {{ service_meta[service_type].label if service_type in service_meta else 'All Travel' }} — TravelGo{% endblock %}
+
+{% block head_extra %}
+<style>
+  .search-banner {
+    background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+    color: #fff;
+    padding: 30px 0 28px;
+  }
+
+  .search-banner h1 {
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+  }
+
+  .service-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .pill-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 15px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.9);
+    transition: all 0.16s;
+  }
+
+  .pill-link:hover { background: rgba(255, 255, 255, 0.18); }
+  .pill-link.active {
+    background: #fff;
+    color: var(--navy);
+    border-color: #fff;
+  }
+
+  .filter-bar {
+    background: #fff;
+    color: var(--ink);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Hotel Tier Quick Filter Chips */
+  .hotel-tier-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 22px 0 18px;
+  }
+
+  .tier-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tier-btn {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 0.86rem;
+    cursor: pointer;
+    transition: all 0.16s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tier-btn:hover { border-color: var(--teal); color: var(--teal-dark); }
+  .tier-btn.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+  .tier-btn.luxury.active {
+    background: linear-gradient(135deg, #0f172a, #0f766e);
+    border-color: #0f766e;
+  }
+  .tier-btn.budget.active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+
+  /* Results List */
+  .results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .result-card {
+    padding: 20px 22px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 20px;
+    align-items: center;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  }
+
+  .result-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--teal);
+  }
+
+  .result-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .result-name {
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+
+  .result-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.9rem;
+    margin: 8px 0 10px;
+  }
+
+  .route-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .time-chip {
+    font-size: 0.84rem;
+    color: var(--muted);
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  .amenities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .amenity-tag {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 4px 9px;
+    border-radius: 6px;
+  }
+
+  .result-price-col {
+    text-align: right;
+    min-width: 170px;
+    padding-left: 18px;
+    border-left: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .price-amount {
+    font-size: 1.65rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 58px 24px;
+  }
+
+  .empty-state h3 { font-size: 1.25rem; margin: 12px 0 6px; }
+
+  @media (max-width: 980px) {
+    .filter-bar { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 720px) {
+    .result-card { grid-template-columns: 1fr; }
+    .result-price-col {
+      border-left: none;
+      border-top: 1px solid var(--line);
+      padding-left: 0;
+      padding-top: 14px;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .filter-bar { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="search-banner">
+  <div class="container">
+    <h1>
+      {% if service_type == 'bus' %}&#128652; Reserve Intercity Buses
+      {% elif service_type == 'train' %}&#128646; Express &amp; Coastal Trains
+      {% elif service_type == 'flight' %}&#9992; Nonstop Flights
+      {% elif service_type == 'hotel' %}&#127976; Luxury &amp; Budget Hotels
+      {% else %}&#127757; All Travel Options
+      {% endif %}
+    </h1>
+
+    <div class="service-pills">
+      <a href="{{ url_for('search', type='bus', date=travel_date) }}" class="pill-link {% if service_type == 'bus' %}active{% endif %}">&#128652; Buses</a>
+      <a href="{{ url_for('search', type='train', date=travel_date) }}" class="pill-link {% if service_type == 'train' %}active{% endif %}">&#128646; Trains</a>
+      <a href="{{ url_for('search', type='flight', date=travel_date) }}" class="pill-link {% if service_type == 'flight' %}active{% endif %}">&#9992; Flights</a>
+      <a href="{{ url_for('search', type='hotel', date=travel_date) }}" class="pill-link {% if service_type == 'hotel' %}active{% endif %}">&#127976; Hotels</a>
+      <a href="{{ url_for('search', type='all', date=travel_date) }}" class="pill-link {% if service_type == 'all' %}active{% endif %}">All</a>
+    </div>
+
+    <form action="{{ url_for('search') }}" method="GET" class="filter-bar">
+      <input type="hidden" name="type" value="{{ service_type }}">
+      {% if service_type == 'hotel' %}
+        <div class="field">
+          <label for="fCity">City</label>
+          <input type="text" id="fCity" name="city" class="input" list="cityList" placeholder="Any city" value="{{ city }}">
+        </div>
+        <div class="field">
+          <label for="fCat">Hotel Category</label>
+          <select id="fCat" name="category" class="select">
+            <option value="all" {% if category == 'all' %}selected{% endif %}>All Hotels</option>
+            <option value="luxury" {% if category == 'luxury' %}selected{% endif %}>Luxury Only</option>
+            <option value="budget" {% if category == 'budget' %}selected{% endif %}>Budget Only</option>
+          </select>
+        </div>
+      {% else %}
+        <div class="field">
+          <label for="fOrigin">From</label>
+          <input type="text" id="fOrigin" name="origin" class="input" list="cityList" placeholder="Any origin" value="{{ origin }}">
+        </div>
+        <div class="field">
+          <label for="fDest">To</label>
+          <input type="text" id="fDest" name="destination" class="input" list="cityList" placeholder="Any destination" value="{{ destination }}">
+        </div>
+      {% endif %}
+
+      <div class="field">
+        <label for="fDate">{% if service_type == 'hotel' %}Check-in{% else %}Travel Date{% endif %}</label>
+        <input type="date" id="fDate" name="date" class="input" value="{{ travel_date }}" min="{{ today_date }}">
+      </div>
+
+      <div class="field">
+        <label for="fQuery">Keyword</label>
+        <input type="text" id="fQuery" name="q" class="input" placeholder="Operator or hotel..." value="{{ query }}">
+      </div>
+
+      <div class="field">
+        <label for="fSort">Sort</label>
+        <select id="fSort" name="sort" class="select">
+          <option value="recommended" {% if sort_by == 'recommended' %}selected{% endif %}>Recommended</option>
+          <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+          <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>Highest Rated</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="height:44px;">Apply</button>
+    </form>
+
+    <datalist id="cityList">
+      {% for c in all_cities %}<option value="{{ c }}"></option>{% endfor %}
+    </datalist>
+  </div>
+</section>
+
+<div class="container">
+  <div class="hotel-tier-bar">
+    <div style="font-size:0.94rem; color:var(--muted);">
+      Showing <strong style="color:var(--ink);" id="resultCount">{{ results|length }}</strong>
+      {% if service_type == 'hotel' %}hotel stay(s){% else %}option(s){% endif %}
+      for <strong style="color:var(--ink);">{{ travel_date }}</strong>
+    </div>
+
+    {% if service_type == 'hotel' %}
+      <div class="tier-group" aria-label="Filter hotels by luxury or budget">
+        <a href="{{ url_for('search', type='hotel', city=city, category='all', date=travel_date, sort=sort_by, q=query) }}"
+           class="tier-btn {% if category not in ('luxury', 'budget') %}active{% endif %}">All Hotels</a>
+        <a href="{{ url_for('search', type='hotel', city=city, category='luxury', date=travel_date, sort=sort_by, q=query) }}"
+           class="tier-btn luxury {% if category == 'luxury' %}active{% endif %}">&#9733; Luxury</a>
+        <a href="{{ url_for('search', type='hotel', city=city, category='budget', date=travel_date, sort=sort_by, q=query) }}"
+           class="tier-btn budget {% if category == 'budget' %}active{% endif %}">&#128176; Budget</a>
+      </div>
+    {% elif origin or destination or query %}
+      <a href="{{ url_for('search', type=service_type, date=travel_date) }}" class="btn btn-outline btn-sm">Clear filters</a>
+    {% endif %}
+  </div>
+
+  {% if results %}
+    <div class="results-list">
+      {% for item in results %}
+        <article class="card result-card">
+          <div>
+            <div class="result-top">
+              {% if item.service_type == 'bus' %}
+                <span class="badge badge-teal">&#128652; Bus</span>
+                <span class="badge {% if item.available_seats > 8 %}badge-emerald{% else %}badge-amber{% endif %}">
+                  {{ item.available_seats }} / {{ item.total_seats }} seats open
+                </span>
+              {% elif item.service_type == 'train' %}
+                <span class="badge badge-blue">&#128646; Train &middot; {{ item.category }}</span>
+              {% elif item.service_type == 'flight' %}
+                <span class="badge badge-amber">&#9992; Flight &middot; {{ item.category }}</span>
+              {% elif item.service_type == 'hotel' %}
+                <span class="badge {% if item.category == 'luxury' %}badge-teal{% else %}badge-blue{% endif %}">
+                  {% if item.category == 'luxury' %}&#9733; Luxury Hotel{% else %}Budget Stay{% endif %}
+                </span>
+              {% endif %}
+              <span class="badge badge-slate">&#9733; {{ item.rating }}</span>
+            </div>
+
+            <h2 class="result-name">{{ item.name }}</h2>
+            <div class="muted" style="font-size:0.86rem;">Operated by {{ item.operator }} &middot; Code: <code>{{ item.item_id }}</code></div>
+
+            <div class="result-meta">
+              {% if item.service_type == 'hotel' %}
+                <span class="route-arrow">&#128205; {{ item.city }}</span>
+                <span class="time-chip">Check-in {{ item.departure_time }} &middot; Check-out {{ item.arrival_time }}</span>
+              {% else %}
+                <span class="route-arrow">{{ item.origin }} &rarr; {{ item.destination }}</span>
+                <span class="time-chip">{{ item.departure_time }} &ndash; {{ item.arrival_time }} ({{ item.duration }})</span>
+              {% endif %}
+            </div>
+
+            <p class="muted" style="font-size:0.88rem;">{{ item.description }}</p>
+
+            {% if item.amenities %}
+              <div class="amenities">
+                {% for am in item.amenities %}
+                  <span class="amenity-tag">{{ am }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="result-price-col">
+            <div>
+              <div class="price-amount">${{ item.price|int }}</div>
+              <div class="muted" style="font-size:0.8rem;">
+                {% if item.service_type == 'hotel' %}per night{% elif item.service_type == 'bus' %}per seat{% else %}per passenger{% endif %}
+              </div>
+            </div>
+
+            {% if item.service_type == 'bus' %}
+              <a href="{{ url_for('bus_seats', item_id=item.item_id, date=travel_date) }}" class="btn btn-primary">
+                Select Seats &rarr;
+              </a>
+            {% else %}
+              <a href="{{ url_for('book_item', item_id=item.item_id, date=travel_date) }}" class="btn btn-primary">
+                Reserve Now &rarr;
+              </a>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <div style="font-size:2.6rem;">&#128269;</div>
+      <h3>No matching trips or hotels found</h3>
+      <p class="muted" style="max-width:440px; margin:0 auto 20px;">
+        Try clearing your route/city filter or switching to another travel category.
+      </p>
+      <a href="{{ url_for('search', type=service_type, date=travel_date) }}" class="btn btn-primary">Show All {{ service_meta[service_type].label if service_type in service_meta else 'Options' }}</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

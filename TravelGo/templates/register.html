@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Create Account — TravelGo{% endblock %}
+
+{% block head_extra %}
+<style>
+  .auth-wrap {
+    min-height: calc(100vh - 200px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 44px 20px;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 500px;
+    padding: 34px;
+  }
+
+  .auth-head {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .auth-head h1 {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .strength-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+
+  .strength-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.25s, background 0.25s;
+  }
+
+  .strength-label {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .sns-note {
+    background: var(--teal-soft);
+    color: #115e59;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-size: 0.83rem;
+    font-weight: 600;
+  }
+
+  .auth-foot {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .auth-foot a { color: var(--teal-dark); font-weight: 700; }
+
+  @media (max-width: 520px) {
+    .row-2 { grid-template-columns: 1fr; }
+    .auth-card { padding: 24px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-head">
+      <span class="badge badge-teal" style="margin-bottom:10px;">Free Account</span>
+      <h1>Create your TravelGo profile</h1>
+      <p class="muted" style="font-size:0.92rem;">Stored securely in Amazon DynamoDB with hashed credentials.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('register') }}" class="auth-form" id="registerForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="field">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" class="input" required minlength="2"
+               placeholder="e.g. Alex Morgan">
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" class="input" required autocomplete="email"
+                 placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="phone">Phone Number</label>
+          <input type="tel" id="phone" name="phone" class="input" placeholder="+1 555-0199">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" class="input" required minlength="6"
+               autocomplete="new-password" placeholder="At least 6 characters">
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+        <div class="strength-label" id="strengthLabel">Use letters, numbers, and a symbol for stronger security.</div>
+      </div>
+
+      <div class="field">
+        <label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" class="input" required minlength="6"
+               autocomplete="new-password" placeholder="Re-enter your password">
+        <div class="strength-label" id="matchLabel"></div>
+      </div>
+
+      <div class="sns-note">
+        &#128231; Booking confirmations and cancellation alerts are dispatched via Amazon SNS when configured.
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block">
+        Create Account &rarr;
+      </button>
+    </form>
+
+    <div class="auth-foot">
+      Already have an account? <a href="{{ url_for('login') }}">Log in here</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const pw = document.getElementById("password");
+    const confirmPw = document.getElementById("confirm_password");
+    const fill = document.getElementById("strengthFill");
+    const label = document.getElementById("strengthLabel");
+    const matchLabel = document.getElementById("matchLabel");
+
+    pw.addEventListener("input", () => {
+      const v = pw.value;
+      let score = 0;
+      if (v.length >= 6) score++;
+      if (v.length >= 10) score++;
+      if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+      if (/[0-9]/.test(v)) score++;
+      if (/[^A-Za-z0-9]/.test(v)) score++;
+
+      const pct = Math.min(100, score * 20);
+      fill.style.width = pct + "%";
+      if (score <= 1) {
+        fill.style.background = "#e11d48";
+        label.textContent = "Weak password — add more characters or numbers.";
+      } else if (score <= 3) {
+        fill.style.background = "#f59e0b";
+        label.textContent = "Good password.";
+      } else {
+        fill.style.background = "#059669";
+        label.textContent = "Strong password!";
+      }
+      checkMatch();
+    });
+
+    function checkMatch() {
+      if (!confirmPw.value) {
+        matchLabel.textContent = "";
+        return;
+      }
+      if (pw.value === confirmPw.value) {
+        matchLabel.textContent = "Passwords match.";
+        matchLabel.style.color = "#059669";
+      } else {
+        matchLabel.textContent = "Passwords do not match yet.";
+        matchLabel.style.color = "#e11d48";
+      }
+    }
+
+    confirmPw.addEventListener("input", checkMatch);
+  })();
+</script>
+{% endblock %}

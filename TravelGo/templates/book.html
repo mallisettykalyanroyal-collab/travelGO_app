@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Book {{ item.name }} — TravelGo{% endblock %}
+
+{% block head_extra %}
+<style>
+  .page-head {
+    background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+    color: #fff;
+    padding: 28px 0;
+  }
+  .page-head h1 { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0; }
+  .layout {
+    display: grid;
+    grid-template-columns: 1.3fr 0.9fr;
+    gap: 24px;
+    margin-top: 28px;
+    align-items: start;
+  }
+  .panel { padding: 26px; }
+  .panel h2 { font-size: 1.18rem; font-weight: 800; margin-bottom: 16px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .amenities { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .amenity-tag {
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #334155;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .price-box {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+    margin: 14px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 0.92rem;
+  }
+  .price-row { display: flex; justify-content: space-between; }
+  .price-total { font-size: 1.3rem; font-weight: 800; padding-top: 8px; }
+  .sticky { position: sticky; top: 86px; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .sticky { position: static; }
+    .row-2 { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <a href="{{ url_for('search', type=item.service_type, date=travel_date) }}" style="font-size:0.86rem; color:#99f6e4; font-weight:700;">
+      &larr; Back to {{ service_meta[item.service_type].label }}
+    </a>
+    <h1>
+      {% if item.service_type == 'train' %}&#128646;
+      {% elif item.service_type == 'flight' %}&#9992;
+      {% elif item.service_type == 'hotel' %}&#127976;
+      {% endif %}
+      {{ item.name }}
+    </h1>
+    <div style="color:rgba(255,255,255,0.82); font-size:0.93rem;">
+      {% if item.service_type == 'hotel' %}
+        &#128205; {{ item.city }} &middot; {{ item.category|title }} Tier &middot; &#9733; {{ item.rating }}
+      {% else %}
+        <strong>{{ item.origin }} &rarr; {{ item.destination }}</strong> &middot; {{ item.departure_time }} &ndash; {{ item.arrival_time }} ({{ item.duration }})
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="container layout">
+  <section class="card panel">
+    <h2>Passenger &amp; Reservation Details</h2>
+    <form method="POST" action="{{ url_for('book_item', item_id=item.item_id) }}" id="bookingForm" style="display:flex; flex-direction:column; gap:15px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="row-2">
+        <div class="field">
+          <label for="travel_date">{% if item.service_type == 'hotel' %}Check-in Date{% else %}Travel Date{% endif %}</label>
+          <input type="date" id="travel_date" name="travel_date" class="input" required
+                 value="{{ travel_date }}" min="{{ today_date }}">
+        </div>
+
+        {% if item.service_type == 'hotel' %}
+          <div class="field">
+            <label for="nights">Number of Nights</label>
+            <input type="number" id="nights" name="nights" class="input" min="1" max="30" value="2" required>
+          </div>
+        {% else %}
+          <div class="field">
+            <label for="passengers">Passengers</label>
+            <input type="number" id="passengers" name="passengers" class="input" min="1" max="9" value="1" required>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if item.service_type == 'hotel' %}
+        <div class="field">
+          <label for="passengers">Number of Guests</label>
+          <input type="number" id="passengers" name="passengers" class="input" min="1" max="6" value="2" required>
+        </div>
+      {% endif %}
+
+      <div class="row-2">
+        <div class="field">
+          <label for="passenger_name">{% if item.service_type == 'hotel' %}Primary Guest Name{% else %}Primary Passenger Name{% endif %}</label>
+          <input type="text" id="passenger_name" name="passenger_name" class="input" required
+                 value="{{ current_user_name or '' }}" placeholder="Full legal name">
+        </div>
+        <div class="field">
+          <label for="passenger_phone">Phone Number</label>
+          <input type="tel" id="passenger_phone" name="passenger_phone" class="input"
+                 value="{{ session.get('user_phone', '') }}" placeholder="+1 555-0199">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="special_requests">Special Requests (Optional)</label>
+        <textarea id="special_requests" name="special_requests" class="textarea" rows="3"
+                  placeholder="{% if item.service_type == 'hotel' %}Early check-in, high floor, quiet room...{% else %}Window preference, meal or accessibility notes...{% endif %}"></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="margin-top:6px;">
+        {% if current_user_email %}Confirm Reservation &rarr;{% else %}Log in &amp; Confirm Booking &rarr;{% endif %}
+      </button>
+    </form>
+  </section>
+
+  <aside class="card panel sticky">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span class="badge {% if item.category == 'luxury' %}badge-teal{% elif item.category == 'budget' %}badge-blue{% else %}badge-amber{% endif %}">
+        {{ item.service_type|title }}{% if item.service_type == 'hotel' %} &middot; {{ item.category|title }}{% endif %}
+      </span>
+      <span class="badge badge-slate">&#9733; {{ item.rating }}</span>
+    </div>
+
+    <h2 style="margin-bottom:4px;">{{ item.name }}</h2>
+    <p class="muted" style="font-size:0.86rem;">{{ item.operator }} &middot; <code>{{ item.item_id }}</code></p>
+    <p class="muted" style="font-size:0.88rem; margin-top:10px;">{{ item.description }}</p>
+
+    {% if item.amenities %}
+      <div class="amenities">
+        {% for am in item.amenities %}
+          <span class="amenity-tag">{{ am }}</span>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="price-box">
+      <div class="price-row">
+        <span class="muted">Base Rate</span>
+        <strong>${{ '%.2f'|format(item.price) }} / {% if item.service_type == 'hotel' %}night{% else %}passenger{% endif %}</strong>
+      </div>
+      <div class="price-row">
+        <span class="muted">{% if item.service_type == 'hotel' %}Nights{% else %}Passengers{% endif %}</span>
+        <strong id="qtyDisplay">{% if item.service_type == 'hotel' %}2{% else %}1{% endif %}</strong>
+      </div>
+      <div class="price-row">
+        <span class="muted">Date</span>
+        <strong id="dateDisplay">{{ travel_date }}</strong>
+      </div>
+      <div class="price-row price-total">
+        <span>Total Payable</span>
+        <span id="totalDisplay">
+          ${{ '%.2f'|format(item.price * (2 if item.service_type == 'hotel' else 1)) }}
+        </span>
+      </div>
+    </div>
+
+    <div style="background:var(--teal-soft); color:#115e59; padding:10px 12px; border-radius:10px; font-size:0.82rem; font-weight:600;">
+      &#9989; Instant booking summary + free cancellation anytime from My Bookings.
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const unitPrice = {{ item.price|tojson }};
+    const isHotel = {{ (item.service_type == 'hotel')|tojson }};
+    const qtyInput = document.getElementById(isHotel ? "nights" : "passengers");
+    const dateInput = document.getElementById("travel_date");
+    const qtyDisplay = document.getElementById("qtyDisplay");
+    const totalDisplay = document.getElementById("totalDisplay");
+    const dateDisplay = document.getElementById("dateDisplay");
+
+    function update() {
+      const qty = Math.max(1, parseInt(qtyInput.value || "1", 10));
+      qtyDisplay.textContent = String(qty);
+      totalDisplay.textContent = "$" + (qty * unitPrice).toFixed(2);
+      if (dateInput.value) dateDisplay.textContent = dateInput.value;
+    }
+
+    qtyInput.addEventListener("input", update);
+    dateInput.addEventListener("change", update);
+    update();
+  })();
+</script>
+{% endblock %}

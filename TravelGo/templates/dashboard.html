@@ -1,0 +1,373 @@
+{% extends "base.html" %}
+{% block title %}My Bookings &amp; History — TravelGo{% endblock %}
+
+{% block head_extra %}
+<style>
+  .dash-head {
+    background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+    color: #fff;
+    padding: 34px 0 58px;
+  }
+
+  .dash-head h1 { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.02em; }
+  .dash-head p { color: rgba(255, 255, 255, 0.8); margin-top: 4px; }
+
+  .kpi-strip {
+    margin-top: -36px;
+    position: relative;
+    z-index: 5;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .kpi-card {
+    padding: 18px 20px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .kpi-card small {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  .kpi-card strong {
+    display: block;
+    font-size: 1.7rem;
+    font-weight: 800;
+    margin-top: 4px;
+    line-height: 1.1;
+  }
+
+  .tabs-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 28px 0 18px;
+  }
+
+  .tab-chip {
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab-chip:hover { border-color: var(--teal); color: var(--teal-dark); }
+  .tab-chip.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+
+  .booking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .booking-card {
+    padding: 20px 22px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .booking-card.cancelled { opacity: 0.82; background: #fcfcfd; }
+
+  .booking-card h3 { font-size: 1.12rem; font-weight: 800; margin: 6px 0 4px; }
+
+  .booking-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    text-align: right;
+  }
+
+  .booking-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  /* History Table */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  th, td {
+    padding: 13px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    background: var(--surface-soft);
+  }
+  tr:last-child td { border-bottom: none; }
+
+  .hidden { display: none !important; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 16px;
+    max-width: 440px;
+    width: 100%;
+    padding: 26px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  @media (max-width: 860px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .booking-card { grid-template-columns: 1fr; }
+    .booking-right { align-items: flex-start; text-align: left; }
+    .booking-actions { justify-content: flex-start; }
+  }
+
+  @media (max-width: 480px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="dash-head">
+  <div class="container" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+    <div>
+      <h1>Hello, {{ current_user_name }}</h1>
+      <p>{{ current_user_email }} &middot; Manage all your reservations and cloud activity history.</p>
+    </div>
+    <a href="{{ url_for('search', type='bus') }}" class="btn btn-primary">+ New Booking</a>
+  </div>
+</section>
+
+<div class="container kpi-strip">
+  <div class="kpi-grid">
+    <div class="card kpi-card">
+      <small>Total Bookings</small>
+      <strong>{{ stats.total }}</strong>
+    </div>
+    <div class="card kpi-card">
+      <small>Confirmed Trips</small>
+      <strong style="color:var(--emerald);">{{ stats.confirmed }}</strong>
+    </div>
+    <div class="card kpi-card">
+      <small>Cancelled</small>
+      <strong style="color:var(--rose);">{{ stats.cancelled }}</strong>
+    </div>
+    <div class="card kpi-card">
+      <small>Active Spend</small>
+      <strong style="color:var(--teal-dark);">${{ '%.2f'|format(stats.spent) }}</strong>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs-bar" role="tablist">
+    <button type="button" class="tab-chip active" data-tab="all">All Bookings ({{ stats.total }})</button>
+    <button type="button" class="tab-chip" data-tab="confirmed">Confirmed ({{ stats.confirmed }})</button>
+    <button type="button" class="tab-chip" data-tab="cancelled">Cancelled ({{ stats.cancelled }})</button>
+    <button type="button" class="tab-chip" data-tab="history">Activity History ({{ history|length }})</button>
+  </div>
+
+  <div id="bookingsPanel">
+    {% if bookings %}
+      <div class="booking-list" id="bookingList">
+        {% for b in bookings %}
+          <article class="card booking-card {% if b.status == 'CANCELLED' %}cancelled{% endif %}"
+                   data-status="{{ b.status|lower }}">
+            <div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <span class="badge {% if b.status == 'CONFIRMED' %}badge-emerald{% else %}badge-rose{% endif %}">
+                  {{ b.status }}
+                </span>
+                <span class="badge badge-slate">{{ b.service_type|title }}</span>
+                <code style="font-size:0.8rem; color:var(--muted);">{{ b.booking_id }}</code>
+              </div>
+
+              <h3>{{ b.item_name }}</h3>
+
+              <div class="muted" style="font-size:0.9rem; display:flex; flex-wrap:wrap; gap:12px;">
+                <span>
+                  {% if b.service_type == 'hotel' %}&#128205; {{ b.city }} ({{ b.nights }} night{{ 's' if b.nights != 1 }})
+                  {% else %}{{ b.origin }} &rarr; {{ b.destination }}
+                  {% endif %}
+                </span>
+                <span>&#128197; {{ b.travel_date }}</span>
+                {% if b.service_type == 'bus' and b.seats %}
+                  <span>&#128186; Seats: <strong>{{ b.seats|join(', ') }}</strong></span>
+                {% else %}
+                  <span>&#128100; {{ b.passengers }} guest{{ 's' if b.passengers != 1 }}</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="booking-right">
+              <div>
+                <strong style="font-size:1.35rem;">${{ '%.2f'|format(b.total_price) }}</strong>
+              </div>
+              <div class="booking-actions">
+                <a href="{{ url_for('booking_summary', booking_id=b.booking_id) }}" class="btn btn-outline btn-sm">View Summary</a>
+                {% if b.status == 'CONFIRMED' %}
+                  <button type="button"
+                          class="btn btn-danger-outline btn-sm"
+                          data-booking-id="{{ b.booking_id }}"
+                          data-item-name="{{ b.item_name }}"
+                          data-action-url="{{ url_for('cancel_booking', booking_id=b.booking_id) }}"
+                          onclick="openCancelModal(this.dataset.bookingId, this.dataset.itemName, this.dataset.actionUrl)">
+                    Cancel
+                  </button>
+                {% endif %}
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="padding:52px 24px; text-align:center;">
+        <div style="font-size:2.4rem;">&#129523;</div>
+        <h3 style="margin:10px 0 6px;">No bookings yet</h3>
+        <p class="muted" style="margin-bottom:18px;">Explore buses, trains, flights, and luxury or budget hotels to plan your first trip.</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Explore TravelGo &rarr;</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div id="historyPanel" class="hidden">
+    <div class="card table-wrap">
+      {% if history %}
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Action</th>
+              <th>Service</th>
+              <th>Summary</th>
+              <th>Booking ID</th>
+              <th style="text-align:right;">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for h in history %}
+              <tr>
+                <td class="muted" style="white-space:nowrap;">{{ h.timestamp }}</td>
+                <td>
+                  <span class="badge {% if h.action == 'BOOKED' %}badge-emerald{% else %}badge-rose{% endif %}">
+                    {{ h.action }}
+                  </span>
+                </td>
+                <td>{{ h.service_type|title }}</td>
+                <td>{{ h.summary }}</td>
+                <td><code>{{ h.booking_id }}</code></td>
+                <td style="text-align:right; font-weight:700;">${{ '%.2f'|format(h.amount) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div style="padding:40px; text-align:center;" class="muted">
+          No activity history recorded yet.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="cancelModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h2 style="font-size:1.25rem; font-weight:800; margin-bottom:8px;">Confirm Cancellation</h2>
+    <p class="muted" style="font-size:0.92rem; margin-bottom:18px;" id="cancelText">
+      Are you sure you want to cancel this reservation?
+    </p>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button type="button" class="btn btn-outline" onclick="closeCancelModal()">Keep Booking</button>
+      <form method="POST" id="cancelForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-danger">Yes, Cancel</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const chips = document.querySelectorAll(".tab-chip");
+    const bookingsPanel = document.getElementById("bookingsPanel");
+    const historyPanel = document.getElementById("historyPanel");
+    const cards = document.querySelectorAll(".booking-card");
+
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        chips.forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        const tab = chip.dataset.tab;
+
+        if (tab === "history") {
+          bookingsPanel.classList.add("hidden");
+          historyPanel.classList.remove("hidden");
+          return;
+        }
+
+        historyPanel.classList.add("hidden");
+        bookingsPanel.classList.remove("hidden");
+
+        cards.forEach((card) => {
+          if (tab === "all" || card.dataset.status === tab) {
+            card.classList.remove("hidden");
+          } else {
+            card.classList.add("hidden");
+          }
+        });
+      });
+    });
+  })();
+
+  function openCancelModal(bookingId, itemName, actionUrl) {
+    const textEl = document.getElementById("cancelText");
+    textEl.textContent = "";
+    textEl.append("Cancel reservation ");
+    const strong = document.createElement("strong");
+    strong.textContent = bookingId;
+    textEl.append(strong, ` (${itemName})? Any reserved bus seats will be released immediately and an SNS alert will be dispatched.`);
+    document.getElementById("cancelForm").action = actionUrl;
+    document.getElementById("cancelModal").classList.add("open");
+  }
+
+  function closeCancelModal() {
+    document.getElementById("cancelModal").classList.remove("open");
+  }
+</script>
+{% endblock %}

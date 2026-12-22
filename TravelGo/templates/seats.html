@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+{% block title %}Select Bus Seats — {{ item.name }} | TravelGo{% endblock %}
+
+{% block head_extra %}
+<style>
+  .page-head {
+    background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+    color: #fff;
+    padding: 28px 0;
+  }
+
+  .page-head h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0; }
+  .page-head .meta { color: rgba(255, 255, 255, 0.8); font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 14px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1.35fr 0.95fr;
+    gap: 24px;
+    margin-top: 28px;
+    align-items: start;
+  }
+
+  .seat-panel { padding: 26px; }
+
+  .panel-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+  .swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    display: inline-block;
+    border: 1.5px solid #cbd5e1;
+  }
+  .swatch.available { background: #fff; border-color: #94a3b8; }
+  .swatch.selected { background: var(--teal); border-color: var(--teal-dark); }
+  .swatch.booked { background: #e2e8f0; border-color: #cbd5e1; background-image: repeating-linear-gradient(45deg, transparent, transparent 3px, #cbd5e1 3px, #cbd5e1 5px); }
+
+  /* Bus Chassis Visual */
+  .bus-shell {
+    max-width: 400px;
+    margin: 0 auto;
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    border-radius: 28px 28px 18px 18px;
+    padding: 20px 22px 24px;
+    position: relative;
+  }
+
+  .bus-front {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px 14px;
+    margin-bottom: 14px;
+    border-bottom: 2px dashed #cbd5e1;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .steering-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #e2e8f0;
+    color: #334155;
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+
+  .col-labels {
+    display: grid;
+    grid-template-columns: 1fr 1fr 44px 1fr 1fr;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .seat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 44px 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+
+  .aisle-num {
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #94a3b8;
+  }
+
+  .seat-btn {
+    height: 46px;
+    border-radius: 10px 10px 6px 6px;
+    border: 1.5px solid #94a3b8;
+    background: #fff;
+    color: var(--ink);
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .seat-btn::after {
+    content: "";
+    position: absolute;
+    bottom: 4px;
+    left: 20%;
+    right: 20%;
+    height: 4px;
+    border-radius: 999px;
+    background: #cbd5e1;
+  }
+
+  .seat-btn:hover:not(:disabled) {
+    border-color: var(--teal);
+    color: var(--teal-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(13, 148, 136, 0.18);
+  }
+
+  .seat-btn.selected {
+    background: var(--teal);
+    border-color: var(--teal-dark);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(13, 148, 136, 0.32);
+  }
+
+  .seat-btn.selected::after { background: rgba(255, 255, 255, 0.55); }
+
+  .seat-btn:disabled,
+  .seat-btn.booked {
+    background: #e2e8f0;
+    border-color: #cbd5e1;
+    color: #94a3b8;
+    cursor: not-allowed;
+    background-image: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(148, 163, 184, 0.25) 4px, rgba(148, 163, 184, 0.25) 7px);
+  }
+
+  .bus-rear {
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 2px dashed #cbd5e1;
+  }
+
+  /* Summary Sidebar */
+  .summary-panel {
+    padding: 24px;
+    position: sticky;
+    top: 86px;
+  }
+
+  .summary-panel h2 { font-size: 1.18rem; font-weight: 800; margin-bottom: 14px; }
+
+  .seat-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 36px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface-soft);
+    border: 1px dashed #cbd5e1;
+    margin-bottom: 14px;
+  }
+
+  .seat-chip {
+    background: var(--teal);
+    color: #fff;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .price-rows {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+    margin: 14px 0 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.9rem;
+  }
+
+  .price-row { display: flex; justify-content: space-between; }
+  .price-total { font-size: 1.25rem; font-weight: 800; color: var(--ink); padding-top: 6px; }
+
+  .seat-warning {
+    font-size: 0.82rem;
+    color: var(--rose);
+    font-weight: 700;
+    min-height: 18px;
+    margin-bottom: 8px;
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .summary-panel { position: static; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <a href="{{ url_for('search', type='bus', date=travel_date) }}" style="font-size:0.86rem; color:#99f6e4; font-weight:700;">&larr; Back to Buses</a>
+    <h1>&#128652; {{ item.name }}</h1>
+    <div class="meta">
+      <span><strong>{{ item.origin }} &rarr; {{ item.destination }}</strong></span>
+      <span>&#128339; {{ item.departure_time }} &ndash; {{ item.arrival_time }} ({{ item.duration }})</span>
+      <span>&#128186; {{ available_count }} of {{ item.total_seats }} seats available</span>
+      <span>&#128176; ${{ item.price|int }} / seat</span>
+    </div>
+  </div>
+</section>
+
+<div class="container layout">
+  <section class="card seat-panel">
+    <div class="panel-top">
+      <div>
+        <h2 style="font-size:1.2rem; font-weight:800;">Pick Your Seats</h2>
+        <p class="muted" style="font-size:0.86rem;">Select up to {{ max_seats }} seats. Window seats are columns A &amp; D.</p>
+      </div>
+      <form method="GET" action="{{ url_for('bus_seats', item_id=item.item_id) }}" style="display:flex; gap:8px; align-items:center;">
+        <label for="travelDateSwitch" style="font-size:0.78rem; font-weight:700; color:var(--muted);">DATE</label>
+        <input type="date" id="travelDateSwitch" name="date" class="input" style="padding:7px 10px; font-size:0.86rem;"
+               value="{{ travel_date }}" min="{{ today_date }}" onchange="this.form.submit()">
+      </form>
+    </div>
+
+    <div class="legend">
+      <span class="legend-item"><span class="swatch available"></span> Available</span>
+      <span class="legend-item"><span class="swatch selected"></span> Selected</span>
+      <span class="legend-item"><span class="swatch booked"></span> Already Booked</span>
+    </div>
+
+    <div class="bus-shell" aria-label="Interactive bus seat map">
+      <div class="bus-front">
+        <span>&#128682; Entry</span>
+        <span class="steering-badge">&#9881; Driver</span>
+      </div>
+
+      <div class="col-labels">
+        <span>A (Win)</span>
+        <span>B (Aisle)</span>
+        <span>Row</span>
+        <span>C (Aisle)</span>
+        <span>D (Win)</span>
+      </div>
+
+      {% for row in seat_rows %}
+        <div class="seat-row">
+          {% for seat in row.left %}
+            {% set is_booked = seat.id in booked_seats %}
+            <button type="button"
+                    class="seat-btn {% if is_booked %}booked{% endif %}"
+                    data-seat="{{ seat.id }}"
+                    data-pos="{{ seat.position }}"
+                    aria-label="Seat {{ seat.id }} ({{ seat.position }}) {% if is_booked %}already booked{% else %}available{% endif %}"
+                    {% if is_booked %}disabled{% endif %}>
+              {{ seat.id }}
+            </button>
+          {% endfor %}
+
+          <span class="aisle-num">{{ row.row }}</span>
+
+          {% for seat in row.right %}
+            {% set is_booked = seat.id in booked_seats %}
+            <button type="button"
+                    class="seat-btn {% if is_booked %}booked{% endif %}"
+                    data-seat="{{ seat.id }}"
+                    data-pos="{{ seat.position }}"
+                    aria-label="Seat {{ seat.id }} ({{ seat.position }}) {% if is_booked %}already booked{% else %}available{% endif %}"
+                    {% if is_booked %}disabled{% endif %}>
+              {{ seat.id }}
+            </button>
+          {% endfor %}
+        </div>
+      {% endfor %}
+
+      <div class="bus-rear">Rear of Coach</div>
+    </div>
+  </section>
+
+  <aside class="card summary-panel">
+    <h2>Reservation Summary</h2>
+
+    <div style="font-size:0.84rem; color:var(--muted); margin-bottom:6px; font-weight:700;">SELECTED SEATS</div>
+    <div class="seat-chips" id="selectedSeatChips">
+      <span class="muted" style="font-size:0.86rem;">Tap available seats on the map &larr;</span>
+    </div>
+    <div class="seat-warning" id="seatWarning"></div>
+
+    <form method="POST" action="{{ url_for('book_item', item_id=item.item_id) }}" id="seatBookingForm" style="display:flex; flex-direction:column; gap:12px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="travel_date" value="{{ travel_date }}">
+      <input type="hidden" name="selected_seats" id="selectedSeatsInput" value="">
+
+      <div class="field">
+        <label for="passenger_name">Primary Passenger Name</label>
+        <input type="text" id="passenger_name" name="passenger_name" class="input" required
+               value="{{ current_user_name or '' }}" placeholder="Full name for e-ticket">
+      </div>
+
+      <div class="field">
+        <label for="passenger_phone">Contact Phone</label>
+        <input type="tel" id="passenger_phone" name="passenger_phone" class="input"
+               value="{{ session.get('user_phone', '') }}" placeholder="+1 555-0199">
+      </div>
+
+      <div class="field">
+        <label for="special_requests">Special Requests (Optional)</label>
+        <input type="text" id="special_requests" name="special_requests" class="input"
+               placeholder="e.g. Front pickup stop, accessibility">
+      </div>
+
+      <div class="price-rows">
+        <div class="price-row">
+          <span class="muted">Travel Date</span>
+          <strong>{{ travel_date }}</strong>
+        </div>
+        <div class="price-row">
+          <span class="muted">Fare per seat</span>
+          <strong>${{ '%.2f'|format(item.price) }}</strong>
+        </div>
+        <div class="price-row">
+          <span class="muted">Seats selected</span>
+          <strong id="seatCountText">0</strong>
+        </div>
+        <div class="price-row price-total">
+          <span>Total Payable</span>
+          <span id="totalFareText">$0.00</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" id="confirmBtn" disabled>
+        {% if current_user_email %}Confirm Bus Booking &rarr;{% else %}Log in &amp; Book Seats &rarr;{% endif %}
+      </button>
+    </form>
+
+    <p class="muted" style="font-size:0.78rem; margin-top:12px; text-align:center;">
+      Occupied seats are synced directly from Amazon DynamoDB to prevent double-booking.
+    </p>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const unitPrice = {{ item.price|tojson }};
+    const maxSeats = {{ max_seats|tojson }};
+    const selected = new Set();
+
+    const chipsBox = document.getElementById("selectedSeatChips");
+    const hiddenInput = document.getElementById("selectedSeatsInput");
+    const countText = document.getElementById("seatCountText");
+    const fareText = document.getElementById("totalFareText");
+    const confirmBtn = document.getElementById("confirmBtn");
+    const warning = document.getElementById("seatWarning");
+
+    function render() {
+      const list = Array.from(selected).sort((a, b) => {
+        const ra = parseInt(a, 10), rb = parseInt(b, 10);
+        return ra !== rb ? ra - rb : a.localeCompare(b);
+      });
+
+      hiddenInput.value = list.join(",");
+      countText.textContent = String(list.length);
+      fareText.textContent = "$" + (list.length * unitPrice).toFixed(2);
+      confirmBtn.disabled = list.length === 0;
+
+      if (list.length === 0) {
+        chipsBox.innerHTML = '<span class="muted" style="font-size:0.86rem;">Tap available seats on the map &larr;</span>';
+      } else {
+        chipsBox.innerHTML = list.map((s) => `<span class="seat-chip">Seat ${s}</span>`).join("");
+      }
+    }
+
+    document.querySelectorAll(".seat-btn:not(:disabled)").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.seat;
+        warning.textContent = "";
+
+        if (selected.has(id)) {
+          selected.delete(id);
+          btn.classList.remove("selected");
+        } else {
+          if (selected.size >= maxSeats) {
+            warning.textContent = `Maximum ${maxSeats} seats allowed per booking.`;
+            return;
+          }
+          selected.add(id);
+          btn.classList.add("selected");
+        }
+        render();
+      });
+    });
+
+    document.getElementById("seatBookingForm").addEventListener("submit", (e) => {
+      if (selected.size === 0) {
+        e.preventDefault();
+        warning.textContent = "Please select at least one seat first.";
+      }
+    });
+
+    render();
+  })();
+</script>
+{% endblock %}

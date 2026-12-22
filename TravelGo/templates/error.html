@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} {{ title }} — TravelGo{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:84px 20px; text-align:center;">
+  <div class="card" style="max-width:520px; margin:0 auto; padding:44px 32px;">
+    <div style="font-size:3.2rem; font-weight:800; color:var(--teal); line-height:1; margin-bottom:10px;">
+      {{ code }}
+    </div>
+    <h1 style="font-size:1.55rem; font-weight:800; margin-bottom:10px;">{{ title }}</h1>
+    <p class="muted" style="margin-bottom:24px;">{{ message }}</p>
+    <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Back to Home</a>
+      <a href="{{ url_for('search', type='bus') }}" class="btn btn-outline">Browse Trips</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

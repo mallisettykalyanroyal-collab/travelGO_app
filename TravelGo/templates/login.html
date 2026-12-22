@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Log In — TravelGo{% endblock %}
+
+{% block head_extra %}
+<style>
+  .auth-wrap {
+    min-height: calc(100vh - 200px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 44px 20px;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 460px;
+    padding: 34px;
+  }
+
+  .auth-head {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .auth-head h1 {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pw-wrap { position: relative; }
+  .pw-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+
+  .demo-box {
+    margin-top: 20px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--surface-soft);
+    border: 1px dashed #94a3b8;
+    font-size: 0.84rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .auth-foot {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .auth-foot a { color: var(--teal-dark); font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-head">
+      <span class="badge badge-teal" style="margin-bottom:10px;">Welcome Back</span>
+      <h1>Sign in to TravelGo</h1>
+      <p class="muted" style="font-size:0.92rem;">Access your bookings, pick bus seats, and manage cancellations.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" class="input" required autocomplete="email"
+               placeholder="you@example.com" value="{{ email or '' }}">
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="password" name="password" class="input" required autocomplete="current-password"
+                 placeholder="Enter your password" style="padding-right:64px;">
+          <button type="button" class="pw-toggle" onclick="togglePw('password', this)">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:4px;">
+        Log In &rarr;
+      </button>
+    </form>
+
+    {% if not aws_active %}
+      <div class="demo-box">
+        <div>
+          <strong style="display:block; color:var(--ink);">Local Demo Account</strong>
+          <span class="muted">demo@travelgo.com &middot; Travel@123</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="fillDemo">Auto-fill</button>
+      </div>
+    {% endif %}
+
+    <div class="auth-foot">
+      New to TravelGo? <a href="{{ url_for('register') }}">Create an account</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function togglePw(id, btn) {
+    const input = document.getElementById(id);
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    btn.textContent = showing ? "Show" : "Hide";
+  }
+
+  const fillBtn = document.getElementById("fillDemo");
+  if (fillBtn) {
+    fillBtn.addEventListener("click", () => {
+      document.getElementById("email").value = "demo@travelgo.com";
+      document.getElementById("password").value = "Travel@123";
+    });
+  }
+</script>
+{% endblock %}

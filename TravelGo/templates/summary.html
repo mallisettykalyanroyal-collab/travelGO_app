@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}Booking Summary {{ booking.booking_id }} — TravelGo{% endblock %}
+
+{% block head_extra %}
+<style>
+  .summary-wrap {
+    max-width: 820px;
+    margin: 34px auto 0;
+    padding: 0 20px;
+  }
+
+  .ticket {
+    overflow: hidden;
+  }
+
+  .ticket-head {
+    padding: 28px 30px;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 14px;
+    background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%);
+  }
+
+  .ticket-head.cancelled {
+    background: linear-gradient(135deg, #4c0519 0%, #9f1239 100%);
+  }
+
+  .ticket-head h1 {
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-top: 8px;
+  }
+
+  .ticket-id-box {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 10px 16px;
+    border-radius: 12px;
+    text-align: right;
+  }
+
+  .ticket-id-box small { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; }
+  .ticket-id-box strong { font-size: 1.2rem; letter-spacing: 0.04em; }
+
+  .ticket-body { padding: 28px 30px; }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px 24px;
+    padding-bottom: 22px;
+    border-bottom: 1px dashed #cbd5e1;
+  }
+
+  .detail-item small {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+
+  .detail-item strong { font-size: 1rem; color: var(--ink); }
+
+  .seat-tag {
+    display: inline-block;
+    background: var(--teal-soft);
+    color: #115e59;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.84rem;
+    margin-right: 4px;
+  }
+
+  .fare-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 0;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .fare-amount {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .sns-banner {
+    padding: 12px 15px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    color: #334155;
+    margin-bottom: 22px;
+  }
+
+  .ticket-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 16px;
+    max-width: 440px;
+    width: 100%;
+    padding: 26px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  @media (max-width: 600px) {
+    .detail-grid { grid-template-columns: 1fr; }
+    .ticket-id-box { text-align: left; }
+    .ticket-head, .ticket-body { padding: 20px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="summary-wrap">
+  <div class="no-print" style="margin-bottom:14px;">
+    <a href="{{ url_for('dashboard') }}" style="font-size:0.9rem; font-weight:700; color:var(--teal-dark);">&larr; Back to My Bookings</a>
+  </div>
+
+  <div class="card ticket">
+    <div class="ticket-head {% if booking.status == 'CANCELLED' %}cancelled{% endif %}">
+      <div>
+        <span class="badge" style="background:rgba(255,255,255,0.22); color:#fff;">
+          {% if booking.status == 'CANCELLED' %}&#10060; CANCELLED{% else %}&#9989; CONFIRMED{% endif %}
+        </span>
+        <h1>{{ booking.item_name }}</h1>
+        <p style="opacity:0.86; font-size:0.92rem;">{{ booking.operator }} &middot; {{ booking.service_type|title }} Reservation</p>
+      </div>
+      <div class="ticket-id-box">
+        <small>Booking ID</small>
+        <strong>{{ booking.booking_id }}</strong>
+      </div>
+    </div>
+
+    <div class="ticket-body">
+      <div class="detail-grid">
+        <div class="detail-item">
+          <small>{% if booking.service_type == 'hotel' %}City{% else %}Route{% endif %}</small>
+          <strong>
+            {% if booking.service_type == 'hotel' %}
+              {{ booking.city }} ({{ booking.category|title }} Tier)
+            {% else %}
+              {{ booking.origin }} &rarr; {{ booking.destination }}
+            {% endif %}
+          </strong>
+        </div>
+
+        <div class="detail-item">
+          <small>{% if booking.service_type == 'hotel' %}Check-in Date{% else %}Travel Date{% endif %}</small>
+          <strong>{{ booking.travel_date }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <small>{% if booking.service_type == 'hotel' %}Check-in / Check-out{% else %}Schedule{% endif %}</small>
+          <strong>{{ booking.departure_time }} &ndash; {{ booking.arrival_time }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <small>Primary Traveler</small>
+          <strong>{{ booking.passenger_name }}{% if booking.passenger_phone %} &middot; {{ booking.passenger_phone }}{% endif %}</strong>
+        </div>
+
+        {% if booking.service_type == 'bus' %}
+          <div class="detail-item">
+            <small>Reserved Bus Seats</small>
+            <div>
+              {% for seat in booking.seats %}
+                <span class="seat-tag">{{ seat }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        {% elif booking.service_type == 'hotel' %}
+          <div class="detail-item">
+            <small>Stay Details</small>
+            <strong>{{ booking.nights }} night(s) &middot; {{ booking.passengers }} guest(s)</strong>
+          </div>
+        {% else %}
+          <div class="detail-item">
+            <small>Passengers</small>
+            <strong>{{ booking.passengers }} traveler(s)</strong>
+          </div>
+        {% endif %}
+
+        <div class="detail-item">
+          <small>Account Email</small>
+          <strong>{{ booking.user_email }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <small>Booked At</small>
+          <strong>{{ booking.created_at }}</strong>
+        </div>
+
+        {% if booking.cancelled_at %}
+          <div class="detail-item">
+            <small>Cancelled At</small>
+            <strong style="color:var(--rose);">{{ booking.cancelled_at }}</strong>
+          </div>
+        {% endif %}
+
+        {% if booking.special_requests %}
+          <div class="detail-item" style="grid-column: 1 / -1;">
+            <small>Special Requests</small>
+            <strong>{{ booking.special_requests }}</strong>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="fare-bar">
+        <div>
+          <span class="muted" style="font-size:0.84rem; display:block;">
+            {% if booking.status == 'CANCELLED' %}Original Booking Amount{% else %}Total Paid{% endif %}
+          </span>
+          <span class="fare-amount">${{ '%.2f'|format(booking.total_price) }}</span>
+        </div>
+        <span class="badge {% if booking.status == 'CANCELLED' %}badge-rose{% else %}badge-emerald{% endif %}" style="font-size:0.82rem; padding:7px 14px;">
+          Status: {{ booking.status }}
+        </span>
+      </div>
+
+      <div class="sns-banner">
+        {% if sns_active %}
+          &#128231; <strong>Amazon SNS Active:</strong> Real-time confirmation and cancellation alerts are published to your configured SNS topic.
+        {% else %}
+          &#128231; <strong>SNS Notification Ready:</strong> Email preview logged on server. Set <code>SNS_TOPIC_ARN</code> on AWS to deliver live emails.
+        {% endif %}
+      </div>
+
+      <div class="ticket-actions no-print">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" onclick="window.print()">&#128424; Print Summary</button>
+          <a href="{{ url_for('search', type=booking.service_type) }}" class="btn btn-primary">Book Another Trip</a>
+        </div>
+
+        {% if booking.status == 'CONFIRMED' %}
+          <button type="button" class="btn btn-danger-outline" onclick="document.getElementById('cancelModal').classList.add('open')">
+            Cancel Booking
+          </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if booking.status == 'CONFIRMED' %}
+  <div class="modal-backdrop no-print" id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelTitle">
+    <div class="modal-box">
+      <h2 id="cancelTitle" style="font-size:1.25rem; font-weight:800; margin-bottom:8px;">Cancel this booking?</h2>
+      <p class="muted" style="font-size:0.92rem; margin-bottom:18px;">
+        Are you sure you want to cancel <strong>{{ booking.booking_id }}</strong> ({{ booking.item_name }})?
+        {% if booking.service_type == 'bus' %}
+          Your seat(s) <strong>{{ booking.seats|join(', ') }}</strong> will be released immediately for other travelers.
+        {% endif %}
+        An Amazon SNS cancellation alert will be triggered.
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('cancelModal').classList.remove('open')">Keep Booking</button>
+        <form method="POST" action="{{ url_for('cancel_booking', booking_id=booking.booking_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger">Yes, Cancel Booking</button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

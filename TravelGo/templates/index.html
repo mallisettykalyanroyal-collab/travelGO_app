@@ -1,0 +1,513 @@
+{% extends "base.html" %}
+{% block title %}TravelGo — Book Buses, Trains, Flights &amp; Hotels{% endblock %}
+
+{% block head_extra %}
+<style>
+  .hero {
+    position: relative;
+    background:
+      radial-gradient(circle at 12% 20%, rgba(20, 184, 166, 0.34), transparent 42%),
+      radial-gradient(circle at 86% 18%, rgba(245, 158, 11, 0.24), transparent 36%),
+      linear-gradient(135deg, #0b1526 0%, #0f2942 52%, #134e4a 100%);
+    color: #fff;
+    padding: 58px 0 88px;
+    overflow: hidden;
+  }
+
+  .hero-copy {
+    max-width: 720px;
+    margin-bottom: 32px;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #99f6e4;
+    margin-bottom: 18px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    margin-bottom: 14px;
+  }
+
+  .hero p {
+    font-size: 1.08rem;
+    color: rgba(255, 255, 255, 0.82);
+    max-width: 600px;
+  }
+
+  /* Search Widget */
+  .search-shell {
+    background: #fff;
+    color: var(--ink);
+    border-radius: 20px;
+    padding: 18px 20px 22px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  .tab-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface-soft);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+
+  .tab-btn:hover { border-color: var(--teal); color: var(--teal-dark); }
+  .tab-btn.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+
+  .search-form {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr) auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .search-form.hotel-mode .route-field { display: none; }
+  .search-form:not(.hotel-mode) .hotel-field { display: none; }
+
+  /* Quick Metrics */
+  .metrics-strip {
+    margin-top: -36px;
+    position: relative;
+    z-index: 5;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .metric-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow-md);
+    transition: transform 0.16s, border-color 0.16s;
+  }
+
+  .metric-card:hover { transform: translateY(-2px); border-color: var(--teal); }
+
+  .metric-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+  }
+
+  .metric-card strong { display: block; font-size: 1.05rem; }
+  .metric-card span { color: var(--muted); font-size: 0.82rem; }
+
+  /* Popular Corridors */
+  .routes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .route-card {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
+  }
+
+  .route-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--teal);
+  }
+
+  .route-title {
+    font-size: 1.12rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .route-foot {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Hotels */
+  .hotel-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .hotel-card {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.16s, box-shadow 0.16s;
+  }
+
+  .hotel-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+
+  .hotel-banner {
+    height: 112px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #fff;
+  }
+
+  .hotel-banner.luxury {
+    background: linear-gradient(135deg, #1e293b, #0f766e);
+  }
+
+  .hotel-banner.budget {
+    background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+  }
+
+  .hotel-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .hotel-body h3 { font-size: 1.02rem; font-weight: 800; }
+
+  /* AWS Feature Grid */
+  .aws-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .aws-card {
+    padding: 20px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+
+  .aws-card .tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--teal-dark);
+    background: var(--teal-soft);
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+
+  .aws-card h3 { font-size: 1rem; margin-bottom: 6px; }
+  .aws-card p { font-size: 0.87rem; color: var(--muted); }
+
+  @media (max-width: 980px) {
+    .search-form { grid-template-columns: 1fr 1fr; }
+    .metrics-grid, .hotel-grid, .aws-grid { grid-template-columns: repeat(2, 1fr); }
+    .routes-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 600px) {
+    .hero { padding: 40px 0 70px; }
+    .search-form { grid-template-columns: 1fr; }
+    .metrics-grid, .routes-grid, .hotel-grid, .aws-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="hero-copy">
+      <div class="hero-eyebrow">&#9729; Powered by Flask, DynamoDB, SNS &amp; EC2</div>
+      <h1>Every journey, reserved from one sleek place.</h1>
+      <p>
+        Compare buses with interactive seat selection, high-speed trains, nonstop flights, and luxury or budget hotels — backed by instant cloud confirmations.
+      </p>
+    </div>
+
+    <div class="search-shell">
+      <div class="tab-bar" role="tablist" aria-label="Travel service type">
+        <button type="button" class="tab-btn active" data-type="bus">&#128652; Buses</button>
+        <button type="button" class="tab-btn" data-type="train">&#128646; Trains</button>
+        <button type="button" class="tab-btn" data-type="flight">&#9992; Flights</button>
+        <button type="button" class="tab-btn" data-type="hotel">&#127976; Hotels</button>
+      </div>
+
+      <form action="{{ url_for('search') }}" method="GET" class="search-form" id="heroSearchForm">
+        <input type="hidden" name="type" id="searchTypeInput" value="bus">
+
+        <div class="field route-field">
+          <label for="originInput">From</label>
+          <input type="text" id="originInput" name="origin" class="input" list="cityList" placeholder="e.g. New York">
+        </div>
+
+        <div class="field route-field">
+          <label for="destinationInput">To</label>
+          <input type="text" id="destinationInput" name="destination" class="input" list="cityList" placeholder="e.g. Boston">
+        </div>
+
+        <div class="field hotel-field">
+          <label for="cityInput">Destination City</label>
+          <input type="text" id="cityInput" name="city" class="input" list="cityList" placeholder="e.g. Miami, New York">
+        </div>
+
+        <div class="field hotel-field">
+          <label for="categoryInput">Hotel Tier</label>
+          <select id="categoryInput" name="category" class="select">
+            <option value="all">All Hotels</option>
+            <option value="luxury">Luxury (4–5&#9733;)</option>
+            <option value="budget">Budget-Friendly</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="dateInput" id="dateLabel">Travel Date</label>
+          <input type="date" id="dateInput" name="date" class="input" value="{{ default_date }}" min="{{ today_date }}">
+        </div>
+
+        <div class="field route-field">
+          <label for="sortInput">Sort By</label>
+          <select id="sortInput" name="sort" class="select">
+            <option value="recommended">Recommended</option>
+            <option value="price_asc">Lowest Price</option>
+            <option value="rating">Highest Rated</option>
+          </select>
+        </div>
+
+        <div class="field hotel-field">
+          <label for="hotelSortInput">Sort By</label>
+          <select id="hotelSortInput" class="select" onchange="document.getElementById('sortInput').value = this.value">
+            <option value="recommended">Recommended</option>
+            <option value="price_asc">Lowest Price</option>
+            <option value="price_desc">Luxury First</option>
+            <option value="rating">Top Rated</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="height:46px;">
+          Search &rarr;
+        </button>
+      </form>
+
+      <datalist id="cityList">
+        {% for c in all_cities %}
+          <option value="{{ c }}"></option>
+        {% endfor %}
+      </datalist>
+    </div>
+  </div>
+</section>
+
+<div class="container metrics-strip">
+  <div class="metrics-grid">
+    <a href="{{ url_for('search', type='bus') }}" class="metric-card">
+      <span class="metric-icon" style="background:var(--teal-soft);">&#128652;</span>
+      <div><strong>{{ counts.bus }} Bus Routes</strong><span>Live seat picker</span></div>
+    </a>
+    <a href="{{ url_for('search', type='train') }}" class="metric-card">
+      <span class="metric-icon" style="background:var(--blue-soft);">&#128646;</span>
+      <div><strong>{{ counts.train }} Express Trains</strong><span>Fast rail corridors</span></div>
+    </a>
+    <a href="{{ url_for('search', type='flight') }}" class="metric-card">
+      <span class="metric-icon" style="background:var(--amber-soft);">&#9992;</span>
+      <div><strong>{{ counts.flight }} Nonstop Flights</strong><span>Instant e-tickets</span></div>
+    </a>
+    <a href="{{ url_for('search', type='hotel') }}" class="metric-card">
+      <span class="metric-icon" style="background:var(--emerald-soft);">&#127976;</span>
+      <div><strong>{{ counts.hotel }} Curated Hotels</strong><span>Luxury &amp; budget filters</span></div>
+    </a>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Popular Travel Routes</h2>
+        <p>Jump straight into our most-booked buses, trains, and flights.</p>
+      </div>
+      <a href="{{ url_for('search', type='all') }}" class="btn btn-outline btn-sm">View all options &rarr;</a>
+    </div>
+
+    <div class="routes-grid">
+      <a href="{{ url_for('bus_seats', item_id='BUS-101', date=default_date) }}" class="card route-card">
+        <span class="badge badge-teal" style="width:fit-content;">&#128652; Bus &middot; Seat Map</span>
+        <div class="route-title">New York &rarr; Boston</div>
+        <div class="muted" style="font-size:0.88rem;">Apex Express Coach &middot; 4h 15m &middot; Wi-Fi &amp; AC</div>
+        <div class="route-foot">
+          <strong>From $39</strong>
+          <span style="color:var(--teal-dark); font-weight:700; font-size:0.88rem;">Pick seats &rarr;</span>
+        </div>
+      </a>
+
+      <a href="{{ url_for('book_item', item_id='TRN-202', date=default_date) }}" class="card route-card">
+        <span class="badge badge-blue" style="width:fit-content;">&#128646; High-Speed Train</span>
+        <div class="route-title">New York &rarr; Washington DC</div>
+        <div class="muted" style="font-size:0.88rem;">Acela First Express &middot; 2h 50m &middot; Priority Boarding</div>
+        <div class="route-foot">
+          <strong>From $115</strong>
+          <span style="color:var(--blue); font-weight:700; font-size:0.88rem;">Book rail &rarr;</span>
+        </div>
+      </a>
+
+      <a href="{{ url_for('book_item', item_id='FLT-301', date=default_date) }}" class="card route-card">
+        <span class="badge badge-amber" style="width:fit-content;">&#9992; Nonstop Flight</span>
+        <div class="route-title">New York &rarr; Los Angeles</div>
+        <div class="muted" style="font-size:0.88rem;">SkyBridge Air TG-401 &middot; 6h 10m &middot; Meal Included</div>
+        <div class="route-foot">
+          <strong>From $249</strong>
+          <span style="color:#b45309; font-weight:700; font-size:0.88rem;">Reserve flight &rarr;</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:12px;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Stays for Every Budget</h2>
+        <p>Filter between five-star luxury resorts and smart, affordable city rooms.</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="{{ url_for('search', type='hotel', category='luxury') }}" class="btn btn-dark btn-sm">Luxury Hotels</a>
+        <a href="{{ url_for('search', type='hotel', category='budget') }}" class="btn btn-outline btn-sm">Budget Stays</a>
+      </div>
+    </div>
+
+    <div class="hotel-grid">
+      {% for hotel in featured_hotels %}
+        <div class="card hotel-card">
+          <div class="hotel-banner {{ hotel.category }}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="badge" style="background:rgba(255,255,255,0.2); color:#fff;">
+                {% if hotel.category == 'luxury' %}&#9733; Luxury{% else %}Budget{% endif %}
+              </span>
+              <span style="font-weight:800; font-size:0.88rem;">&#9733; {{ hotel.rating }}</span>
+            </div>
+            <span style="font-size:0.84rem; opacity:0.9;">&#128205; {{ hotel.city }}</span>
+          </div>
+          <div class="hotel-body">
+            <h3>{{ hotel.name }}</h3>
+            <p class="muted" style="font-size:0.84rem; flex:1;">{{ hotel.description }}</p>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid var(--line);">
+              <div>
+                <strong style="font-size:1.12rem;">${{ hotel.price|int }}</strong>
+                <span class="muted" style="font-size:0.78rem;">/ night</span>
+              </div>
+              <a href="{{ url_for('book_item', item_id=hotel.item_id, date=default_date) }}" class="btn btn-primary btn-sm">Book</a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:12px;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Built for Real AWS Cloud Workflows</h2>
+        <p>Every reservation flows cleanly through Boto3 and AWS managed services.</p>
+      </div>
+    </div>
+    <div class="aws-grid">
+      <div class="aws-card">
+        <span class="tag">DATABASE</span>
+        <h3>Amazon DynamoDB</h3>
+        <p>Persists users, bookings, bus seat occupancy, catalog listings, and immutable booking history across 4 tables.</p>
+      </div>
+      <div class="aws-card">
+        <span class="tag">NOTIFICATIONS</span>
+        <h3>Amazon SNS</h3>
+        <p>Sends real-time email alerts whenever a booking is confirmed or cancelled, with structured summaries.</p>
+      </div>
+      <div class="aws-card">
+        <span class="tag">SECURITY</span>
+        <h3>AWS IAM Role</h3>
+        <p>Uses least-privilege EC2 instance role credentials automatically via Boto3 — zero hardcoded secret keys.</p>
+      </div>
+      <div class="aws-card">
+        <span class="tag">HOSTING</span>
+        <h3>Amazon EC2</h3>
+        <p>Ready for production deployment on Linux EC2 using Gunicorn, systemd, and a built-in <code>/health</code> check.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const form = document.getElementById("heroSearchForm");
+    const typeInput = document.getElementById("searchTypeInput");
+    const dateLabel = document.getElementById("dateLabel");
+    const tabs = document.querySelectorAll(".tab-btn");
+
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabs.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const selected = btn.dataset.type;
+        typeInput.value = selected;
+        if (selected === "hotel") {
+          form.classList.add("hotel-mode");
+          dateLabel.textContent = "Check-in Date";
+        } else {
+          form.classList.remove("hotel-mode");
+          dateLabel.textContent = "Travel Date";
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}
