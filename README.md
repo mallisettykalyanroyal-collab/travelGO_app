@@ -1,4 +1,4 @@
-Here is a professional, detailed GitHub README for your TravelGo – Cloud-Based Travel Booking Platform project. You can copy and paste this directly into your repository's `README.md` file.
+Here is a professional, detailed GitHub README for your TravelGo – Cloud-Based Travel Booking Platform project.
 
 # ✈️ TravelGo – Cloud-Based Travel Booking Platform
 
